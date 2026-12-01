@@ -60,19 +60,11 @@ def _build_url():
 
 
 # Supabase transaction pooler (pgbouncer): no prepared-statement cache, no local pool.
-try:
-    engine = create_async_engine(
-        _build_url(),
-        poolclass=NullPool,
-        connect_args={"statement_cache_size": 0},
-        prepared_statement_cache_size=0,
-    )
-except TypeError:
-    engine = create_async_engine(
-        _build_url(),
-        poolclass=NullPool,
-        connect_args={"statement_cache_size": 0, "prepared_statement_cache_size": 0},
-    )
+engine = create_async_engine(
+    _build_url(),
+    poolclass=NullPool,
+    connect_args={"statement_cache_size": 0, "prepared_statement_cache_size": 0},
+)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
 
