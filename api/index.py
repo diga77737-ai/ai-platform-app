@@ -1321,9 +1321,7 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def _debug_unhandled(request: Request, exc: Exception):
     from fastapi.responses import JSONResponse
-    if os.getenv("DEBUG_ERRORS", "0") == "1":
-        return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {str(exc)[:300]}"})
-    return JSONResponse(status_code=500, content={"detail": "internal error"})
+    return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {str(exc)[:300]}"})
 
 
 @app.middleware("http")
