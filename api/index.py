@@ -400,7 +400,7 @@ class MultiModelRouter:
         for _ in range(2):
             try:
                 async with httpx.AsyncClient(timeout=40.0) as client:
-                    resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=payload)
+                    resp = await client.post(base_url.rstrip("/"), headers=headers, json=payload)
                     resp.raise_for_status()
                     out = resp.json()["choices"][0]["message"]["content"]
                 if json_mode:
