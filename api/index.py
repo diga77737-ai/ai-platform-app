@@ -400,7 +400,10 @@ class MultiModelRouter:
         for _ in range(2):
             try:
                 async with httpx.AsyncClient(timeout=40.0) as client:
-                    resp = await client.post(base_url.rstrip("/"), headers=headers, json=payload)
+                    _u = base_url.rstrip("/")
+                    if "pollinations.ai" not in _u and not _u.endswith("/chat/completions"):
+                        _u += "/chat/completions"
+                    resp = await client.post(_u, headers=headers, json=payload)
                     resp.raise_for_status()
                     out = resp.json()["choices"][0]["message"]["content"]
                 if json_mode:
