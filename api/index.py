@@ -614,6 +614,32 @@ class PaymentGatewayFactory:
 
 
 
+def _extract_json_obj(raw: str) -> Dict[str, Any]:
+    """Tolerant JSON extraction: models sometimes wrap JSON in prose or fences."""
+    if not raw:
+        raise ValueError("empty plan")
+    s = raw.strip()
+    if s.startswith("```"):
+        s = s.strip("`")
+        if s[:4].lower() == "json":
+            s = s[4:]
+    a, b = s.find("{"), s.rfind("}")
+    if a == -1 or b == -1:
+        raise ValueError("no json object in plan")
+    return json.loads(s[a:b + 1])
+
+
+def _fallback_plan(user_prompt: str) -> Dict[str, Any]:
+    low = user_prompt.lower()
+    wants_image = ("[mode: image]" in low) or ("[mode: auto]" not in low and ("صورة" in user_prompt or "image" in low or "picture" in low))
+    tool = "generate_image" if wants_image else "write_script"
+    return {
+        "intent_summary": user_prompt[:80],
+        "category": "image_studio" if wants_image else "agent_workflow",
+        "steps": [{"step_id": 1, "tool": tool, "title_ar": "تنفيذ", "params": {"prompt": user_prompt}, "estimated_credits": 1}],
+    }
+
+
 PLANNER_SYSTEM_PROMPT = """
 You are an Autonomous AI Task Orchestrator. Analyze the user's request (Arabic or English) and attached media.
 Decompose the goal into an ordered JSON execution plan using ONLY these verified tools:
@@ -657,7 +683,10 @@ class AgentOrchestrator:
             system_prompt=PLANNER_SYSTEM_PROMPT,
             json_mode=True,
         )
-        plan_data = json.loads(raw_plan)
+        try:
+            plan_data = _extract_json_obj(raw_plan)
+        except Exception:
+            plan_data = _fallback_plan(user_prompt)
         steps = plan_data.get("steps", [])
         total_estimated_credits = sum(int(s.get("estimated_credits", 1)) for s in steps)
 
