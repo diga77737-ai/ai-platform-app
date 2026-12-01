@@ -1318,6 +1318,14 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(Exception)
+async def _debug_unhandled(request: Request, exc: Exception):
+    from fastapi.responses import JSONResponse
+    if os.getenv("DEBUG_ERRORS", "0") == "1":
+        return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {str(exc)[:300]}"})
+    return JSONResponse(status_code=500, content={"detail": "internal error"})
+
+
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
     client_ip = request.client.host if request.client else "unknown"
