@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS media_blobs (
+    id VARCHAR(40) PRIMARY KEY,
+    user_id UUID,
+    mime_type VARCHAR(100) NOT NULL,
+    data BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE media_blobs ENABLE ROW LEVEL SECURITY;
