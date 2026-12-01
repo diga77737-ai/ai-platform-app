@@ -1374,11 +1374,21 @@ async def seed_admin_once(request: Request, call_next):
         if email and pw:
             try:
                 from sqlalchemy import text
-                from aiplatform.db.session import AsyncSessionLocal
-                from aiplatform.core.security import hash_password
                 async with AsyncSessionLocal() as db:
-                    r = await db.execute(text("SELECT id FROM users WHERE email = :e"), {"e": email.lower()})
-                    if not r.first():
+                    r = await db.execute(text("SELECT id, password_hash FROM users WHERE email = :e"), {"e": email.lower()})
+                    existing = r.mappings().first()
+                    if existing:
+                        try:
+                            same = verify_password(pw, existing["password_hash"])
+                        except Exception:
+                            same = False
+                        if not same:
+                            await db.execute(
+                                text("UPDATE users SET password_hash = :p, role = 'SUPER_ADMIN', is_active = TRUE WHERE email = :e"),
+                                {"e": email.lower(), "p": hash_password(pw)},
+                            )
+                            await db.commit()
+                    else:
                         await db.execute(
                             text("INSERT INTO users (email, password_hash, full_name, role, credit_balance, is_email_verified) VALUES (:e, :p, 'Super Admin', 'SUPER_ADMIN', 100000, TRUE)"),
                             {"e": email.lower(), "p": hash_password(pw)},
